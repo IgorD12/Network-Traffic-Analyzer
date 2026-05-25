@@ -1,59 +1,64 @@
 # Network Traffic Analyzer
 
-Учебный бакалаврский прототип для анализа, классификации и визуализации сетевого трафика в компьютерных сетях.
+**Work in progress.**
 
-Приложение сделано как десктопная программа для Windows на Python 3.12 и PySide6. Текущая версия при запуске автоматически пытается включить live-захват сетевого трафика, агрегирует пакеты в сетевые потоки, классифицирует их по портам и показывает таблицу, статистику и диаграммы.
+Network Traffic Analyzer is a Windows desktop prototype for analyzing, classifying, and visualizing network traffic. The project is being developed as a bachelor's thesis prototype and is not intended to be a professional IDS/IPS system or a full Wireshark replacement.
 
-## Что умеет текущая версия
+The application is inspired by the logic of Windows Task Manager: it displays network flows in a table, calculates basic statistics, visualizes traffic distribution, and highlights potentially suspicious connections.
 
-- Автоматически запускает обработку сетевого трафика при старте приложения.
-- Показывает сетевые потоки в таблице.
-- Отображает IP-адреса, порты, протокол, категорию, количество пакетов и объём данных.
-- Пытается определить приложение и PID через активные сетевые соединения Windows.
-- Обновляет таблицу, статистику и диаграмму каждую секунду.
-- Добавляет колонки `Risk Level` и `Suspicious Reason` для потенциально подозрительных соединений.
-- Подсвечивает строки `Medium` и `High` мягким красным фоном по всей ширине таблицы.
-- Показывает в верхней статистике `Suspicious records` и `High risk records`.
-- Имеет два режима диаграммы:
-  - `По типам` - HTTP, HTTPS, DNS, SSH, FTP, Email, Other / Unknown.
-  - `По приложениям` - распределение объёма данных между приложениями.
-- В правой панели есть `Режим просмотра`:
-  - `Диаграмма` - круговая визуализация.
-  - `Статистика` - список приложений по убыванию потребления трафика.
-- В режиме `Статистика` приложения отображаются лесенкой: сверху самые активные, снизу самые лёгкие, а длина цветной полосы показывает процент трафика.
-- В режиме `По приложениям` маленькие процессы меньше 5% группируются в `Other`.
-- При нажатии на сектор `Other` открывается поддиаграмма с конкретными процессами из этой группы.
-- В детальном режиме появляется подпись `Окно в режиме детального просмотра` и кнопка возврата к крупному формату.
-- Сохраняет возможность открыть CSV-файл для демонстрации или проверки данных.
+## Current Features
 
-## Важное ограничение live-режима
+- Windows desktop GUI built with PySide6.
+- Live traffic processing mode using Scapy and psutil.
+- CSV import mode for testing and demonstrations.
+- Table view with network flows and connection metadata.
+- Traffic classification by protocol ports.
+- Pie chart visualization by traffic category.
+- Pie chart visualization by application.
+- Application statistics view with traffic usage bars.
+- Grouping of small application slices into `Other`.
+- Drill-down view for the `Other` group.
+- Risk analysis with `Risk Level` and `Suspicious Reason`.
+- Row highlighting for potentially suspicious connections.
+- Basic traffic statistics:
+  - total records,
+  - total traffic volume,
+  - unique source IP addresses,
+  - unique destination IP addresses,
+  - most common traffic category,
+  - suspicious records,
+  - high risk records.
 
-Для реального пакетного захвата на Windows обычно нужен установленный Npcap. Если Npcap не установлен или у приложения нет прав на захват пакетов, программа не должна падать: она покажет понятный статус в верхнем блоке live-режима.
+## Risk Levels
 
-Сопоставление трафика с приложениями выполняется учебным способом: приложение захватывает пакеты через Scapy и сопоставляет IP/порт с активными соединениями через `psutil`. Для бакалаврского прототипа этого достаточно, но это не профессиональная IDS/IPS-система и не полный аналог Wireshark.
+The application does not claim that a connection is an attack. Risk levels only indicate that a connection may be potentially suspicious or may require attention.
 
-## Архитектура
+Implemented rules include:
 
-- `main.py` - точка запуска приложения.
-- `ui/main_window.py` - главное окно, таблица, статистика, live-статус и диаграммы.
-- `src/live_capture.py` - live-захват пакетов и агрегация сетевых потоков.
-- `src/data_loader.py` - загрузка CSV и проверка обязательных колонок.
-- `src/classifier.py` - классификация трафика по портам.
-- `src/statistics.py` - расчёт базовой статистики.
-- `src/table_model.py` - модель для отображения `pandas.DataFrame` в `QTableView`.
-- `data/sample_traffic.csv` - пример данных для проверки CSV-режима.
+- unknown destination port,
+- high data transfer,
+- very high data transfer,
+- remote access protocols,
+- insecure protocols,
+- many connections from one source IP,
+- many destination hosts from one source IP,
+- excessive DNS queries.
 
-## Зависимости
+## Technologies
 
-```text
-PySide6
-pandas
-matplotlib
-psutil
-scapy
-```
+- Python 3.12
+- PySide6
+- pandas
+- matplotlib
+- psutil
+- Scapy
+- CSV input support
 
-## Запуск
+## Important Note
+
+Live packet capture on Windows usually requires Npcap. If Npcap is not installed or packet capture permissions are not available, the application will show a clear live-capture status message instead of crashing.
+
+## Run
 
 ```powershell
 python -m venv .venv
@@ -62,54 +67,73 @@ pip install -r requirements.txt
 python main.py
 ```
 
-Если приложение запускается с ярлыка на рабочем столе, оно использует локальное окружение `.venv`.
+---
 
-## Как проверить live-режим
+# Network Traffic Analyzer
 
-1. Запустите приложение.
-2. Ничего нажимать не нужно: live-режим стартует автоматически.
-3. Откройте браузер, YouTube, мессенджер или любой сайт.
-4. В таблице должны появляться или обновляться сетевые потоки.
-5. В диаграмме `По типам` должен меняться объём HTTPS, DNS и других категорий.
-6. Переключите диаграмму на `По приложениям`, чтобы увидеть распределение объёма данных между приложениями.
-7. Если есть сектор `Other`, нажмите на него, чтобы открыть поддиаграмму с конкретными маленькими процессами. Для возврата нажмите кнопку `Вернуться к крупному формату`.
-8. Если вместо данных показана ошибка про Npcap или packet capture, установите Npcap и запустите приложение снова.
+**Práce je stále ve vývoji.**
 
-## Формат CSV
+Network Traffic Analyzer je desktopový prototyp pro Windows určený k analýze, klasifikaci a vizualizaci síťového provozu. Projekt vzniká jako prototyp pro bakalářskou práci a není určen jako profesionální IDS/IPS systém ani jako plnohodnotná náhrada Wiresharku.
 
-CSV-файл для ручной проверки должен содержать колонки:
+Aplikace je inspirována logikou Správce úloh ve Windows: zobrazuje síťové toky v tabulce, počítá základní statistiky, vizualizuje rozdělení provozu a zvýrazňuje potenciálně podezřelá spojení.
 
-```text
-Time,Source IP,Destination IP,Protocol,Source Port,Destination Port,Packets,Bytes
+## Aktuální funkce
+
+- Desktopové GUI pro Windows postavené na PySide6.
+- Režim živého zpracování síťového provozu pomocí Scapy a psutil.
+- Import CSV souborů pro testování a demonstraci.
+- Tabulka síťových toků a metadat spojení.
+- Klasifikace provozu podle portů.
+- Koláčový graf podle typu provozu.
+- Koláčový graf podle aplikací.
+- Statistický pohled na aplikace s barevnými pruhy využití provozu.
+- Seskupování malých aplikací do položky `Other`.
+- Detailní pohled na skupinu `Other`.
+- Analýza rizika pomocí `Risk Level` a `Suspicious Reason`.
+- Zvýraznění potenciálně podezřelých řádků v tabulce.
+- Základní statistiky provozu:
+  - celkový počet záznamů,
+  - celkový objem provozu,
+  - unikátní zdrojové IP adresy,
+  - unikátní cílové IP adresy,
+  - nejčastější kategorie provozu,
+  - podezřelé záznamy,
+  - záznamy s vysokým rizikem.
+
+## Úrovně rizika
+
+Aplikace netvrdí, že dané spojení je útok. Úroveň rizika pouze označuje spojení, které může být potenciálně podezřelé nebo může vyžadovat pozornost.
+
+Implementovaná pravidla zahrnují:
+
+- neznámý cílový port,
+- vysoký objem přenesených dat,
+- velmi vysoký objem přenesených dat,
+- protokoly pro vzdálený přístup,
+- nezabezpečené protokoly,
+- mnoho spojení z jedné zdrojové IP adresy,
+- mnoho cílových hostitelů z jedné zdrojové IP adresy,
+- nadměrné množství DNS dotazů.
+
+## Technologie
+
+- Python 3.12
+- PySide6
+- pandas
+- matplotlib
+- psutil
+- Scapy
+- podpora CSV vstupu
+
+## Důležitá poznámka
+
+Živý záchyt paketů ve Windows obvykle vyžaduje Npcap. Pokud Npcap není nainstalován nebo nejsou dostupná oprávnění pro záchyt paketů, aplikace zobrazí srozumitelný stav live režimu místo pádu.
+
+## Spuštění
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python main.py
 ```
-
-Если обязательных колонок нет, приложение покажет понятную ошибку.
-
-## Категории трафика
-
-- `80`, `8080` - HTTP
-- `443` - HTTPS
-- `53` - DNS
-- `22` - SSH
-- `21` - FTP
-- `25`, `465`, `587` - Email / SMTP
-- `110`, `995` - Email / POP3
-- `143`, `993` - Email / IMAP
-- остальные порты - Other / Unknown
-
-## Risk Level
-
-Приложение не утверждает, что соединение является атакой. `Risk Level` показывает, что соединение potentially suspicious или requires attention.
-
-Основные правила:
-
-- неизвестный destination port - `Low`
-- объём больше 100 MB - `Medium`
-- объём больше 1 GB - `High`
-- destination port `22`, `23`, `3389` - `Medium`
-- destination port `21`, `23` - `Medium`
-- больше 100 соединений от одного Source IP - `Medium`
-- больше 50 разных Destination IP от одного Source IP - `Medium`
-- больше 200 DNS-соединений от одного Source IP - `Medium`
-
-Если сработало несколько правил, выбирается максимальный уровень риска, а причины объединяются через запятую.
